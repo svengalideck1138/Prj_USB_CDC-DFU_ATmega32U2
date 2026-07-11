@@ -228,5 +228,4 @@ sequenceDiagram
 ## 10. 참고 자료
 
 - [ATmega32U2 Datasheet.pdf](docs/ATmega32U2%20Datasheet.pdf) — 타깃 MCU 데이터시트 (메모리 맵, 부트/애플리케이션 섹션, USB, EEPROM 등)
-- [LUFA Library](http://www.lufa-lib.org/) — 펌웨어가 사용하는 USB 스택 (Dean Camera)
 - [dfu-programmer](https://dfu-programmer.github.io/) — DFU 부트로더에 `.hex`를 기록하는 호스트 도구
