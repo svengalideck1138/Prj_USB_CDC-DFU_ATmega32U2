@@ -62,30 +62,6 @@ ATmega32U2 Flash **32 KB**(byte 주소 `0x0000`~`0x7FFF`)를 **Application 영�
 | `Prj_USB_CDC-DFU Monitor` | 호스트 모니터 — 통신·업데이트 제어 UI | PC (Windows) | `Form1.cs`, `FirmwareUpdater.cs` |
 
 - 펌웨어 2종(LUFA 기반, C) + 호스트 1종(C#)이 한 세트로 동작함.
-
-```mermaid
-flowchart LR
-    subgraph HOST["호스트 PC · Windows"]
-        UI["C# 모니터<br/>Form1.cs"]
-        FU["FirmwareUpdater.cs"]
-        DP["dfu-programmer.exe<br/>libusb 드라이버"]
-        UI --> FU --> DP
-    end
-
-    subgraph BOARD["ATmega32U2 · USB Device"]
-        subgraph FLASH["Flash 32 KB"]
-            APP["CDC 앱 · VirtualSerial<br/>0x0000–0x6FFF"]
-            BOOT["DFU 부트로더<br/>0x7000–0x7FFF"]
-        end
-        EE["EEPROM<br/>매직 0x3FE · 0x3FF"]
-    end
-
-    UI <-->|"CDC · 가상 COM 포트"| APP
-    DP <-->|"DFU · libusb"| BOOT
-    APP -.->|"매직 기록 + 워치독 리셋"| EE
-    BOOT -.->|"매직 확인 + 소거"| EE
-```
-
 - **CDC 경로**: 모니터(SerialPort) ↔ 가상 COM ↔ CDC 앱 — 문자열·카운터 통신.
 - **DFU 경로**: FirmwareUpdater → dfu-programmer → libusb ↔ DFU 부트로더 — 플래시 재기록.
 - 두 경로는 **동시에 열리지 않음**(앱·부트로더 배타 실행). EEPROM 매직이 두 모드를 잇는 연결고리.
@@ -149,26 +125,24 @@ flowchart LR
 3. 매직은 one-shot(부트로더가 소거) → 업데이트 후 리셋 시 자동으로 앱 복귀.
 
 ```mermaid
-flowchart TD
-    S(["평상시 · CDC 통신 중 · 앱 실행"]) --> U["사용자: F/W Update 클릭"]
+sequenceDiagram
+    participant PC as 호스트(모니터)
+    participant App as CDC 앱 (0x0000)
+    participant Boot as DFU 부트로더 (0x7000)
+    participant EE as EEPROM 0x3FE/0x3FF
 
-    subgraph P1["① DFU 모드로 전환"]
-        U --> M["EEPROM에 매직 기록<br/>0x03, 0x15"]
-        M --> R["워치독 리셋"]
-        R --> B["BOOTRST → 부트로더 먼저 실행"]
-        B --> C["매직 확인 후 0x00 소거<br/>DFU 장치로 재열거 · libusb"]
-    end
-
-    subgraph P2["② 펌웨어 굽기 · dfu-programmer"]
-        C --> E["erase — 앱 영역만 지움<br/>부트로더 보존"]
-        E --> F["flash — 새 .hex 기록 후 검증"]
-        F --> L["launch — 앱 시작 지시 → 리셋"]
-    end
-
-    subgraph P3["③ 앱으로 복귀"]
-        L --> J["매직 없음 → 앱으로 점프"]
-        J --> D(["새 펌웨어 실행 · CDC 재연결"])
-    end
+    Note over App: 평상시 CDC 통신
+    PC->>App: "DFU" 명령 (또는 F/W Update)
+    App->>EE: 매직 기록 (0x03, 0x15)
+    App->>App: USB 분리 후 워치독 리셋
+    Note over App,Boot: --- 리셋 (BOOTRST) ---
+    Boot->>EE: Application_Jump_Check() 매직 확인
+    EE-->>Boot: 매직 존재
+    Boot->>EE: 매직 소거 (0x00, 0x00) (one-shot)
+    Note over Boot: DFU 장치로 재열거 (libusb)
+    PC->>Boot: erase → flash(.hex) → launch
+    Boot->>App: launch / 리셋 → 앱으로 점프
+    Note over App: 앱 복귀, CDC 통신 재개
 ```
 
 - 매직은 앱 데이터와 겹치지 않는 EEPROM 끝(`0x3FE/0x3FF`)에 배치.
