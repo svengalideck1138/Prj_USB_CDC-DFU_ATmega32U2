@@ -1,0 +1,40 @@
+# ==========================================================================
+#  Prj_USB_CDC-DFU_ATmega32U2 .gitignore
+#  빌드 산출물 / IDE 캐시 / Claude 정보는 저장소에 올리지 않는다.
+# ==========================================================================
+
+# ---- Claude Code (로컬 설정/메모리 등 Claude 정보) --------------------------
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+
+# ---- Atmel Studio / avr-gcc 빌드 산출물 -----------------------------------
+# 각 펌웨어 프로젝트의 Debug/Release 폴더(.o/.elf/.hex/.map/makedep.mk 등)
+[Dd]ebug/
+[Rr]elease/
+*.o
+*.d
+*.elf
+*.hex
+*.eep
+*.lss
+*.map
+*.srec
+
+# ---- Visual Studio (C# 호스트) --------------------------------------------
+# .vs 안의 잠긴 캐시(*.vsidx)가 커밋을 막았던 원인 → 반드시 무시
+.vs/
+[Bb]in/
+[Oo]bj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.userprefs
+
+# ---- OS 부산물 ------------------------------------------------------------
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
